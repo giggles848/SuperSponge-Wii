@@ -3,6 +3,9 @@
 *SpongeBob SquarePants: SuperSponge* was developed by Climax and published by
 THQ. SpongeBob SquarePants belongs to Nickelodeon.
 
+`patches/wii-port.patch` quotes lines of the original game source. The licenses
+here do not cover those lines or the game.
+
 ## Libraries and tools
 
 | What | Used for | License |

@@ -414,7 +414,7 @@ void SsInit(void)                                        {}
 /* libmcrd lives in wii_memcard.cpp (saves on the SD card). */
 
 /* ---------------------------------------------------------------------- */
-/* libpress (movie decoder, FMV is not played yet) and libsn              */
+/* libpress (movies are played by wii_fmv.cpp) and libsn              */
 /* ---------------------------------------------------------------------- */
 
 long StCdIntrFlag;

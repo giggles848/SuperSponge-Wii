@@ -3,7 +3,7 @@
  *
  * Module (XM) music player interface. The original player is a separate
  * closed-source library; this header only declares the entry points the game
- * calls, and source/wii_pal/ supplies silent bodies for them for now.
+ * calls, and source/wii_pal/ supplies them (wii_xm.cpp).
  *
  * Independent implementation written from how the game uses the API.
  * Contains no Sony code.
