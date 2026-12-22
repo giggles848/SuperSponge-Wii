@@ -48,6 +48,9 @@ original files and a few small tools.
     supersponge/quit_no.img
     supersponge/quit_yes.img
 
+The `apps` and `supersponge` folders here have placeholder text files showing
+where each file goes.
+
 Saves go in `supersponge/saves/`.
 
 ## Controls

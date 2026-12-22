@@ -1,0 +1,1 @@
+Put SPEECH.BIN in this folder. Made with Utils/wii_speech/pack_speech.cpp.

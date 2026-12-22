@@ -1,0 +1,1 @@
+Put thq.str in this folder. THQ logo movie, from your own copy of the game data.

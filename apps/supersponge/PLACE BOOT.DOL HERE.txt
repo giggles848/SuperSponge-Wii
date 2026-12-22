@@ -1,0 +1,1 @@
+Build the game (see README.md), rename supersponge.dol to boot.dol and put it in this folder.

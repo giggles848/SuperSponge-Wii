@@ -1,0 +1,1 @@
+Put quit_no.img in this folder. Made by tools/make_screens.py.

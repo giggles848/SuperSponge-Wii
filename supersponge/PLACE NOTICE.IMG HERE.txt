@@ -1,0 +1,1 @@
+Put notice.img in this folder. Made by tools/make_screens.py.

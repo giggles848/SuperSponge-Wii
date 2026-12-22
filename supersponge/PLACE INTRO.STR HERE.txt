@@ -1,0 +1,1 @@
+Put intro.str in this folder. Intro movie, from your own copy of the game data.
