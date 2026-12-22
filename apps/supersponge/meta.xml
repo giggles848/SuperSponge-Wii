@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>SpongeBob SquarePants: SuperSponge</name>
+  <coder>giggles</coder>
+  <version>0.1 beta</version>
+  <release_date>20261219000000</release_date>
+  <short_description>SpongeBob SquarePants: SuperSponge for Wii (beta)</short_description>
+  <long_description>Unofficial Wii port of SpongeBob SquarePants: SuperSponge (PlayStation, 2001).
+
+Early beta.
+
+Needs its data files in sd:/supersponge/. Saves go to sd:/supersponge/saves/.
+
+Original game by Climax. SpongeBob SquarePants is a Nickelodeon property. Not affiliated or endorsed.</long_description>
+</app>

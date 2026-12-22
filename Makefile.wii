@@ -1,0 +1,383 @@
+#---------------------------------------------------------------------------------
+# SuperSponge for Wii
+#
+# Build with the devkitPro MSYS2 shell from the repository root:
+#
+#     make            builds supersponge.elf and supersponge.dol
+#     make clean      removes build/
+#
+# Needs devkitPPC and libogc (pacman -S wii-dev) plus libfat, which comes with it.
+#---------------------------------------------------------------------------------
+
+ifeq ($(strip $(DEVKITPPC)),)
+$(error "DEVKITPPC is not set. Run this from the devkitPro MSYS2 shell.")
+endif
+
+DEVKITPRO ?= /opt/devkitpro
+LIBOGC    := $(DEVKITPRO)/libogc
+
+TARGET    := supersponge
+BUILD     := build
+
+CXX       := $(DEVKITPPC)/bin/powerpc-eabi-g++
+CC        := $(DEVKITPPC)/bin/powerpc-eabi-gcc
+ELF2DOL   := $(DEVKITPRO)/tools/bin/elf2dol
+
+#---------------------------------------------------------------------------------
+# Sources
+#
+# The game files are the ones makefile.gaz lists for the PlayStation build, with
+# these differences:
+#   - fmv/fmv.cpp (movie decoder) is replaced by source/wii_pal/wii_fmv.cpp
+#   - fileio/pcfile.cpp reads through PCopen() and friends, which
+#     source/wii_pal/wii_pc_io.cpp implements on top of libfat.
+#   - PsxBoot/ and the .mip assembly files are not built. source/wii_pal/ supplies
+#     their C versions.
+#---------------------------------------------------------------------------------
+
+GAME_SRC := \
+	source/backend/credits.cpp \
+	source/backend/gameover.cpp \
+	source/backend/party.cpp \
+	source/enemy/nanemone.cpp \
+	source/enemy/nbblob.cpp \
+	source/enemy/nbooger.cpp \
+	source/enemy/nboss.cpp \
+	source/enemy/nbuttfly.cpp \
+	source/enemy/nclam.cpp \
+	source/enemy/ndogfish.cpp \
+	source/enemy/ndustdev.cpp \
+	source/enemy/neyeball.cpp \
+	source/enemy/nfdutch.cpp \
+	source/enemy/nffolk.cpp \
+	source/enemy/nfskull.cpp \
+	source/enemy/ngen.cpp \
+	source/enemy/ngeneric.cpp \
+	source/enemy/nghost.cpp \
+	source/enemy/nhcrab.cpp \
+	source/enemy/nmjfish.cpp \
+	source/enemy/nocto.cpp \
+	source/enemy/npbug.cpp \
+	source/enemy/npc.cpp \
+	source/enemy/npcdata.cpp \
+	source/enemy/npcpath.cpp \
+	source/enemy/nprojjf.cpp \
+	source/enemy/npuffa.cpp \
+	source/enemy/nscrab.cpp \
+	source/enemy/nsdart.cpp \
+	source/enemy/nshell.cpp \
+	source/enemy/nshrkman.cpp \
+	source/enemy/nsj2back.cpp \
+	source/enemy/nsjback.cpp \
+	source/enemy/nsjfish.cpp \
+	source/enemy/nsklfish.cpp \
+	source/enemy/nsshark.cpp \
+	source/enemy/nssnake.cpp \
+	source/enemy/nsstomp.cpp \
+	source/enemy/nworm.cpp \
+	source/fileio/fileio.cpp \
+	source/fileio/pcfile.cpp \
+	source/fma/fma.cpp \
+	source/friend/fdata.cpp \
+	source/friend/fgary.cpp \
+	source/friend/fkrusty.cpp \
+	source/friend/fpatrick.cpp \
+	source/friend/friend.cpp \
+	source/friend/fsandy.cpp \
+	source/friend/fsquid.cpp \
+	source/frontend/demomode.cpp \
+	source/frontend/fmvad.cpp \
+	source/frontend/fmvintro.cpp \
+	source/frontend/fmvthq.cpp \
+	source/frontend/frontend.cpp \
+	source/frontend/maintitl.cpp \
+	source/frontend/nicklogo.cpp \
+	source/frontend/options.cpp \
+	source/frontend/scrollbg.cpp \
+	source/frontend/start.cpp \
+	source/fx/fx.cpp \
+	source/fx/fxbaseanim.cpp \
+	source/fx/fxbaseemitter.cpp \
+	source/fx/fxbasetrail.cpp \
+	source/fx/fxbubble.cpp \
+	source/fx/fxfallingtile.cpp \
+	source/fx/fxfire.cpp \
+	source/fx/fxgeyser.cpp \
+	source/fx/fxjfish.cpp \
+	source/fx/fxlaser.cpp \
+	source/fx/fxnrgbar.cpp \
+	source/fx/fxsmoke.cpp \
+	source/fx/fxsteam.cpp \
+	source/fx/fxthwack.cpp \
+	source/fx/fxtvexplode.cpp \
+	source/fx/fxzzzz.cpp \
+	source/game/bosstext.cpp \
+	source/game/convo.cpp \
+	source/game/game.cpp \
+	source/game/gamebubs.cpp \
+	source/game/gameslot.cpp \
+	source/game/healthman.cpp \
+	source/game/pause.cpp \
+	source/gfx/actor.cpp \
+	source/gfx/animtex.cpp \
+	source/gfx/bubicles.cpp \
+	source/gfx/fader.cpp \
+	source/gfx/fdata.cpp \
+	source/gfx/font.cpp \
+	source/gfx/prim.cpp \
+	source/gfx/sprbank.cpp \
+	source/gfx/tpage.cpp \
+	source/gui/gbutton.cpp \
+	source/gui/gfactory.cpp \
+	source/gui/gframe.cpp \
+	source/gui/greadout.cpp \
+	source/gui/gsprite.cpp \
+	source/gui/gtextbox.cpp \
+	source/gui/gui.cpp \
+	source/gui/pointer.cpp \
+	source/hazard/hazard.cpp \
+	source/hazard/hbarrel.cpp \
+	source/hazard/hbbarrel.cpp \
+	source/hazard/hboat.cpp \
+	source/hazard/hbrock.cpp \
+	source/hazard/hbwheel.cpp \
+	source/hazard/hcheck.cpp \
+	source/hazard/hcsaw.cpp \
+	source/hazard/hcswitch.cpp \
+	source/hazard/hdbarrel.cpp \
+	source/hazard/hfalling.cpp \
+	source/hazard/hfan.cpp \
+	source/hazard/hfirebal.cpp \
+	source/hazard/hflytrap.cpp \
+	source/hazard/hinert.cpp \
+	source/hazard/hlog.cpp \
+	source/hazard/hmasher.cpp \
+	source/hazard/hmower.cpp \
+	source/hazard/hpendulm.cpp \
+	source/hazard/hpswitch.cpp \
+	source/hazard/hrckshrd.cpp \
+	source/hazard/hrrock.cpp \
+	source/hazard/hrweight.cpp \
+	source/hazard/hsaw.cpp \
+	source/hazard/hspikes.cpp \
+	source/hazard/hsrdfish.cpp \
+	source/jellfish/jellfish.cpp \
+	source/level/layerback.cpp \
+	source/level/layercollision.cpp \
+	source/level/layertile.cpp \
+	source/level/layertile3d.cpp \
+	source/level/level.cpp \
+	source/locale/textdbase.cpp \
+	source/map/map.cpp \
+	source/mem/memory.cpp \
+	source/memcard/md5.cpp \
+	source/memcard/memcard.cpp \
+	source/memcard/saveload.cpp \
+	source/pad/pads.cpp \
+	source/pad/vibe.cpp \
+	source/paul/animtest.cpp \
+	source/paul/paul.cpp \
+	source/paul/scenesel.cpp \
+	source/paul/sndtest.cpp \
+	source/pickups/pballoon.cpp \
+	source/pickups/pblower.cpp \
+	source/pickups/pbubmix.cpp \
+	source/pickups/pglove.cpp \
+	source/pickups/phelmet.cpp \
+	source/pickups/pickup.cpp \
+	source/pickups/pjlammo.cpp \
+	source/pickups/pkelp.cpp \
+	source/pickups/plife.cpp \
+	source/pickups/pnet.cpp \
+	source/pickups/pquest.cpp \
+	source/pickups/pshoes.cpp \
+	source/pickups/pspatula.cpp \
+	source/platform/pbaloon.cpp \
+	source/platform/pbgeyser.cpp \
+	source/platform/pbob.cpp \
+	source/platform/pbounce.cpp \
+	source/platform/pbranch.cpp \
+	source/platform/pbubble.cpp \
+	source/platform/pbubtube.cpp \
+	source/platform/pbwheel.cpp \
+	source/platform/pcart.cpp \
+	source/platform/pcbubble.cpp \
+	source/platform/pcirculr.cpp \
+	source/platform/pclam.cpp \
+	source/platform/pconveyr.cpp \
+	source/platform/pdrop.cpp \
+	source/platform/pdual.cpp \
+	source/platform/pfalling.cpp \
+	source/platform/pfallnor.cpp \
+	source/platform/pfblock.cpp \
+	source/platform/pfgen.cpp \
+	source/platform/pfishhk.cpp \
+	source/platform/pfishhk3.cpp \
+	source/platform/pgbubble.cpp \
+	source/platform/pgeyser.cpp \
+	source/platform/pghost.cpp \
+	source/platform/pjellfsh.cpp \
+	source/platform/plantern.cpp \
+	source/platform/platdata.cpp \
+	source/platform/platform.cpp \
+	source/platform/pleaf.cpp \
+	source/platform/plift.cpp \
+	source/platform/plinear.cpp \
+	source/platform/plurve.cpp \
+	source/platform/ppendulm.cpp \
+	source/platform/pplayer.cpp \
+	source/platform/praft.cpp \
+	source/platform/prbridge.cpp \
+	source/platform/pretract.cpp \
+	source/platform/psbarrel.cpp \
+	source/platform/pseesaw.cpp \
+	source/platform/psswitch.cpp \
+	source/platform/ptrpdoor.cpp \
+	source/player/demoplay.cpp \
+	source/player/panimsfx.cpp \
+	source/player/player.cpp \
+	source/player/pmbloon.cpp \
+	source/player/pmbubble.cpp \
+	source/player/pmcart.cpp \
+	source/player/pmchop.cpp \
+	source/player/pmcoral.cpp \
+	source/player/pmdead.cpp \
+	source/player/pmfly.cpp \
+	source/player/pmjelly.cpp \
+	source/player/pmnet.cpp \
+	source/player/pmodes.cpp \
+	source/player/pmswal.cpp \
+	source/player/psbutt.cpp \
+	source/player/pscart.cpp \
+	source/player/psdance.cpp \
+	source/player/psduck.cpp \
+	source/player/psfall.cpp \
+	source/player/psfloat.cpp \
+	source/player/pshitgnd.cpp \
+	source/player/psidle.cpp \
+	source/player/psjmpbck.cpp \
+	source/player/psjump.cpp \
+	source/player/pslook.cpp \
+	source/player/psrun.cpp \
+	source/player/psspring.cpp \
+	source/player/psswal.cpp \
+	source/projectl/prnpc.cpp \
+	source/projectl/prnpcspr.cpp \
+	source/projectl/projectl.cpp \
+	source/save/save.cpp \
+	source/script/function.cpp \
+	source/script/script.cpp \
+	source/shop/shop.cpp \
+	source/sound/cdxa.cpp \
+	source/sound/sound.cpp \
+	source/sound/spu.cpp \
+	source/sound/xmplay.cpp \
+	source/system/clickcount.cpp \
+	source/system/dbg.cpp \
+	source/system/except.cpp \
+	source/system/gstate.cpp \
+	source/system/main.cpp \
+	source/system/vid.cpp \
+	source/system/vsprintf.cpp \
+	source/thing/thing.cpp \
+	source/triggers/tabemit.cpp \
+	source/triggers/tadripemit.cpp \
+	source/triggers/tbemit.cpp \
+	source/triggers/tbgeyser.cpp \
+	source/triggers/tboss.cpp \
+	source/triggers/tbuttfly.cpp \
+	source/triggers/tcamlock.cpp \
+	source/triggers/tfemit.cpp \
+	source/triggers/tgarygo.cpp \
+	source/triggers/tgbowl.cpp \
+	source/triggers/tggleft.cpp \
+	source/triggers/tggright.cpp \
+	source/triggers/tgstop.cpp \
+	source/triggers/thazard.cpp \
+	source/triggers/thazwalk.cpp \
+	source/triggers/tifemit.cpp \
+	source/triggers/tlbemit.cpp \
+	source/triggers/tldripemit.cpp \
+	source/triggers/tlevexit.cpp \
+	source/triggers/tlook.cpp \
+	source/triggers/tobemit.cpp \
+	source/triggers/todripemit.cpp \
+	source/triggers/toilgeyser.cpp \
+	source/triggers/tplatfrm.cpp \
+	source/triggers/trestart.cpp \
+	source/triggers/trigger.cpp \
+	source/triggers/tsdownemit.cpp \
+	source/triggers/tsecret.cpp \
+	source/triggers/tsemit.cpp \
+	source/triggers/tsleftemit.cpp \
+	source/triggers/tspeech.cpp \
+	source/triggers/tsrightemit.cpp \
+	source/triggers/tsswitch.cpp \
+	source/triggers/tteleprt.cpp \
+	source/triggers/twater.cpp \
+	source/triggers/twdripemit.cpp \
+	source/triggers/twinddown.cpp \
+	source/triggers/twindleft.cpp \
+	source/triggers/twindright.cpp \
+	source/triggers/twindup.cpp \
+	source/utils/lznp.cpp \
+	source/utils/sincos.cpp \
+	source/utils/utils.cpp
+
+WII_SRC  := $(wildcard source/wii_pal/*.cpp)
+
+SRC      := $(GAME_SRC) $(WII_SRC)
+OBJ      := $(patsubst %.cpp,$(BUILD)/%.o,$(SRC))
+DEP      := $(OBJ:.o=.d)
+
+#---------------------------------------------------------------------------------
+# Flags
+#---------------------------------------------------------------------------------
+
+MACHDEP  := -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float
+
+INCLUDES := -Iinclude/psyq_mock -Iout/USA/include -Itools/Data/include \
+            -Isource -Isource/sound -I$(LIBOGC)/include
+
+DEFINES  := -D_WII_PORT -DPSX -D_LANGUAGE_C_PLUS_PLUS \
+            -D_TERRITORY_USA -D_VERSION_USER \
+            -D__TERRITORY_USA__ -D__VERSION_DEBUG__ -D__USER_CDBUILD__ \
+            -D__VERSION_STR__=\"DEBUG\" -D__TERRITORY_STR__=\"USA\"
+
+CXXFLAGS := -g -O2 -Wall -fno-strict-aliasing -fpermissive -Wno-narrowing -Wno-write-strings \
+            -fno-exceptions -fno-rtti \
+            $(MACHDEP) $(DEFINES) $(INCLUDES) -MMD -MP
+
+# The game code is old and noisy; keep warnings that point at real problems.
+CXXFLAGS += -Wno-sign-compare -Wno-unused -Wno-parentheses -Wno-reorder \
+            -Wno-switch -Wno-comment -Wno-format -Wno-register -Wno-deprecated \
+            -Wno-class-memaccess -Wno-misleading-indentation -Wno-strict-aliasing \
+            -Wno-attributes -Wno-address -Wno-array-bounds -Wno-narrowing -Wno-missing-field-initializers
+
+LDFLAGS  := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map
+LIBDIRS  := -L$(LIBOGC)/lib/wii
+LIBS     := -lfat -lwiiuse -lbte -logc -lm
+
+#---------------------------------------------------------------------------------
+
+.PHONY: all clean
+all: $(TARGET).dol
+
+$(TARGET).dol: $(TARGET).elf
+	@echo Creating $@
+	@$(ELF2DOL) $< $@
+
+$(TARGET).elf: $(OBJ)
+	@echo Linking $@
+	@$(CXX) $(LDFLAGS) $(OBJ) $(LIBDIRS) $(LIBS) -o $@
+
+$(BUILD)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	@echo $<
+	@$(CXX) $(CXXFLAGS) -c $< -o $@
+
+clean:
+	@echo Cleaning
+	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).dol
+
+-include $(DEP)

@@ -1,0 +1,19 @@
+# Game data and build output: never commit these
+*.BIN
+*.bin
+*.Bin
+*.str
+*.STR
+*.img
+*.dol
+*.elf
+*.sym
+*.log
+build/
+out/
+data/
+Graphics/
+sd/
+tools/psyq/
+dolphin_user/
+__pycache__/

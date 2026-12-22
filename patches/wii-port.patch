@@ -1,0 +1,675 @@
+diff --git a/source/backend/gameover.cpp b/source/backend/gameover.cpp
+index 93a1339..64c32ee 100644
+--- a/source/backend/gameover.cpp
++++ b/source/backend/gameover.cpp
+@@ -103,0 +104,16 @@ CGameOverScene	GameOverScene;
++#ifdef _WII_PORT
++// The game over jingle exists in the title music data but the PlayStation build never plays it.
++static bool s_songStarted=false;
++static void startGameOverSong()
++{
++	if(s_songStarted)
++	{
++		return;
++	}
++	CSoundMediator::setSong(CSoundMediator::SONG_GAMEOVER);
++	CSoundMediator::playSong();
++	s_songStarted=true;
++}
++#endif
++
++
+@@ -144,0 +161,8 @@ void CGameOverScene::init()
++
++#ifdef _WII_PORT
++	s_songStarted=false;
++	if(m_state==STATE__GAME_OVER)
++	{
++		startGameOverSong();
++	}
++#endif
+@@ -155,0 +180,7 @@ void CGameOverScene::shutdown()
++#ifdef _WII_PORT
++	if(s_songStarted)
++	{
++		CSoundMediator::dumpSong();
++		s_songStarted=false;
++	}
++#endif
+@@ -299 +330,9 @@ void	CGameOverScene::thinkContinue(int _frames)
+-					if(pad&PAD_CROSS)
++#ifdef _WII_PORT
++					// 2 continues, so skipping ahead a second moves to 1
++					const int	skipButton=PAD_SQUARE;
++					const int	continueButtons=PAD_CROSS|PAD_START;
++#else
++					const int	skipButton=PAD_CROSS;
++					const int	continueButtons=PAD_START;
++#endif
++					if(pad&skipButton)
+@@ -303 +342 @@ void	CGameOverScene::thinkContinue(int _frames)
+-					else if(pad&PAD_START)
++					else if(pad&continueButtons)
+@@ -355,0 +395,3 @@ void	CGameOverScene::thinkContinue(int _frames)
++#ifdef _WII_PORT
++				startGameOverSong();
++#endif
+@@ -383,0 +426,3 @@ void	CGameOverScene::renderContinue()
++			#ifdef _WII_PORT
++			sprintf(buf,"PRESS 2");
++#else
+@@ -384,0 +430 @@ void	CGameOverScene::renderContinue()
++#endif
+diff --git a/source/fileio/fileio.cpp b/source/fileio/fileio.cpp
+index d180305..3f3440b 100644
+--- a/source/fileio/fileio.cpp
++++ b/source/fileio/fileio.cpp
+@@ -87,0 +88,9 @@ int		FATSize=FileEquate_MAX*sizeof(sFAT);
++#ifdef _WII_PORT
++		// The data files were built for the PlayStation, which is little-endian.
++		for (int i=0;i<FileEquate_MAX;i++)
++		{
++			u32 p=(u32)MainFAT[i].FilePos, s=(u32)MainFAT[i].FileSize;
++			MainFAT[i].FilePos=(s32)((p>>24)|((p>>8)&0xff00)|((p<<8)&0xff0000)|(p<<24));
++			MainFAT[i].FileSize=(s32)((s>>24)|((s>>8)&0xff00)|((s<<8)&0xff0000)|(s<<24));
++		}
++#endif
+diff --git a/source/frontend/maintitl.cpp b/source/frontend/maintitl.cpp
+index 11eb693..bb180b4 100644
+--- a/source/frontend/maintitl.cpp
++++ b/source/frontend/maintitl.cpp
+@@ -292,0 +293,3 @@ void CFrontEndMainTitles::think(int _frames)
++			#ifdef _WII_PORT
++			if(!CFader::isFading()&&PadGetDown(0)&(PAD_START|PAD_CROSS))
++#else
+@@ -293,0 +297 @@ void CFrontEndMainTitles::think(int _frames)
++#endif
+diff --git a/source/game/gamebubs.h b/source/game/gamebubs.h
+index 35e9e2d..f09cbb3 100644
+--- a/source/game/gamebubs.h
++++ b/source/game/gamebubs.h
+@@ -53 +53 @@ private:
+-	static struct BubicleEmitterData	s_emitters[NUM_TYPES];
++	static BubicleEmitterData	s_emitters[NUM_TYPES];
+diff --git a/source/gfx/actor.cpp b/source/gfx/actor.cpp
+index b4ed790..f9cec5d 100644
+--- a/source/gfx/actor.cpp
++++ b/source/gfx/actor.cpp
+@@ -4,0 +5,3 @@
++#ifdef _WII_PORT
++#include "wii_pal/wii_endian.h"
++#endif
+@@ -430,0 +434,7 @@ sSpriteAnimBank	*Spr=(sSpriteAnimBank*)CFileIO::loadFile(Filename,"ActorGfx");
++#ifdef _WII_PORT
++		// Header: Clut, AnimCount, FrameCount (u16) then Palette, AnimList, FrameList offsets (u32).
++		wii_swap16_array(&Spr->Clut,1);
++		wii_swap16_array(&Spr->AnimCount,1);
++		wii_swap16_array(&Spr->FrameCount,1);
++		wii_swap32_array(&Spr->Palette,3);
++#endif
+@@ -438,0 +449,4 @@ sSpriteAnimBank	*Spr=(sSpriteAnimBank*)CFileIO::loadFile(Filename,"ActorGfx");
++#ifdef _WII_PORT
++			wii_swap16_array(&ThisAnim->FrameCount,1);
++			ThisAnim->Anim=(sSpriteFrame*)wii_le32((u32)ThisAnim->Anim);
++#endif
+@@ -439,0 +454,11 @@ sSpriteAnimBank	*Spr=(sSpriteAnimBank*)CFileIO::loadFile(Filename,"ActorGfx");
++#ifdef _WII_PORT
++			{
++			// Animations can share a frame list; swap each distinct list once.
++			bool	Shared=false;
++			for (int k=0; k<i; k++)
++				if (Spr->AnimList[k].Anim==ThisAnim->Anim) Shared=true;
++			if (!Shared)
++				for (int j=0; j<ThisAnim->FrameCount; j++)
++					ThisAnim->Anim[j].FrameIdx=wii_le16(ThisAnim->Anim[j].FrameIdx);
++			}
++#endif
+@@ -446,0 +472,3 @@ sSpriteAnimBank	*Spr=(sSpriteAnimBank*)CFileIO::loadFile(Filename,"ActorGfx");
++#ifdef _WII_PORT
++			ThisFrame->PAKSpr=(u8*)wii_le32((u32)ThisFrame->PAKSpr);
++#endif
+diff --git a/source/gfx/animtex.cpp b/source/gfx/animtex.cpp
+index cb4740c..42f5f87 100644
+--- a/source/gfx/animtex.cpp
++++ b/source/gfx/animtex.cpp
+@@ -204,0 +205,5 @@ void	CPakTex::Add(u8 *PakSpr,RECT *DstRect)
++#ifdef _WII_PORT
++		// ASSERT is compiled out in release builds. A full queue would write past the
++		// array and overwrite the counter that follows it, so upload what is queued first.
++		if (PakTexCount>=PAKTEX_MAX) DMAPakTex();
++#endif
+diff --git a/source/gfx/animtex.h b/source/gfx/animtex.h
+index 30770b2..a11518d 100644
+--- a/source/gfx/animtex.h
++++ b/source/gfx/animtex.h
+@@ -18 +18 @@ public:
+-static	void	AddAnimTex(sFrameHdr *Frame,int Frame,FileEquate Filename);
++static	void	AddAnimTex(sFrameHdr *Frame,int FrameNo,FileEquate Filename);
+@@ -44 +44 @@ public:
+-			PAKTEX_MAX=16,
++			PAKTEX_MAX=64,
+diff --git a/source/gfx/fdata.cpp b/source/gfx/fdata.cpp
+index a0e26f6..099fafc 100644
+--- a/source/gfx/fdata.cpp
++++ b/source/gfx/fdata.cpp
+@@ -69,0 +70,3 @@ s16	standardFontTab[]=
++#ifdef _WII_PORT
++	/* x y z { | } ~ . */	FRM__120,FRM__121,FRM__122,FRM__BUTX,FRM__BUTC,FRM__BUTS,FRM__BUTT,-1      ,
++#else
+@@ -70,0 +74 @@ s16	standardFontTab[]=
++#endif
+diff --git a/source/gfx/font.cpp b/source/gfx/font.cpp
+index d133f83..835e1a7 100644
+--- a/source/gfx/font.cpp
++++ b/source/gfx/font.cpp
+@@ -418,0 +419,5 @@ int FontBank::printChar( char _char,int _x,int _y )
++#ifdef _WII_PORT
++		// Button icons sit level with the capital letters and keep their own colors
++		int	isButton=_char=='{'||_char=='|'||_char=='}'||_char=='~';
++		if( isButton ) _y+=m_spriteBank.getFrameHeader(m_fontData->fontTab['H'])->YOfs+1;
++#endif
+@@ -420,0 +426,3 @@ int FontBank::printChar( char _char,int _x,int _y )
++#ifdef _WII_PORT
++		if( isButton ) setRGB0(Ft4,128,128,128);
++#endif
+@@ -515,0 +524,5 @@ int ScalableFontBank::printChar( char _char,int _x,int _y )
++#ifdef _WII_PORT
++		// Button icons sit level with the capital letters and keep their own colors
++		int	isButton=_char=='{'||_char=='|'||_char=='}'||_char=='~';
++		if( isButton ) _y+=((m_spriteBank.getFrameHeader(m_fontData->fontTab['H'])->YOfs*m_fontScale)>>8)+1;
++#endif
+@@ -518,0 +532,3 @@ int ScalableFontBank::printChar( char _char,int _x,int _y )
++#ifdef _WII_PORT
++		if( isButton ) setRGB0(Ft4,128,128,128);
++#endif
+diff --git a/source/gfx/prim.h b/source/gfx/prim.h
+index 5925966..13f0498 100644
+--- a/source/gfx/prim.h
++++ b/source/gfx/prim.h
+@@ -67,0 +68,4 @@
++#ifdef _WII_PORT
++/* The libgpu mock already provides setaddr/getaddr/catPrim with full-width pointers. */
++#define	CatPrim	catPrim
++#else
+@@ -83 +87 @@
+-
++#endif /* _WII_PORT */
+@@ -150,0 +155,4 @@ typedef	u32	sOT;
++#ifdef _WII_PORT
++#define	AddPrim		addPrim
++#define	AddPrims	addPrims
++#else
+@@ -173,0 +182,2 @@ typedef	u32	sOT;
++#endif /* _WII_PORT */
++
+diff --git a/source/gfx/primplus.h b/source/gfx/primplus.h
+index 15a840f..22b9168 100644
+--- a/source/gfx/primplus.h
++++ b/source/gfx/primplus.h
+@@ -134,0 +135,4 @@
++#ifdef _WII_PORT
++/* Tags hold a full 32-bit pointer here, so the size byte is dropped. */
++#define	addPrimSize(ot,p,size)	((p)->tag) = (*(ot)), *((ot)) = ((u_long)(p))
++#else
+@@ -135,0 +140 @@
++#endif
+diff --git a/source/gfx/sprbank.cpp b/source/gfx/sprbank.cpp
+index 6666064..56f6e9b 100644
+--- a/source/gfx/sprbank.cpp
++++ b/source/gfx/sprbank.cpp
+@@ -19,0 +20,2 @@
++#ifdef _WII_PORT
++#endif
+@@ -99,0 +102,4 @@ SpriteBankInstance::~SpriteBankInstance()
++#ifdef _WII_PORT
++void wii_patch_button_icons( sFrameHdr *frames );
++#endif
++
+@@ -109,0 +116,3 @@ void SpriteBankInstance::load( FileEquate _file )
++#ifdef _WII_PORT
++		if( _file == SPRITES_SPRITES_SPR ) wii_patch_button_icons( m_frameHdr );
++#endif
+@@ -172,0 +182,2 @@ void SpriteBank::load( FileEquate _file )
++#ifdef _WII_PORT
++#endif
+diff --git a/source/gfx/tpage.cpp b/source/gfx/tpage.cpp
+index 448e97c..ae765f7 100644
+--- a/source/gfx/tpage.cpp
++++ b/source/gfx/tpage.cpp
+@@ -4,0 +5,5 @@
++#ifdef _WII_PORT
++#ifdef _WII_PORT
++#endif
++#include "wii_pal/wii_endian.h"
++#endif
+@@ -116,0 +122,12 @@ void	IsTPageInCache(FileEquate Filename,int &TPage,int &Half)
++#ifdef _WII_PORT
++// Frame headers start with two 16-bit fields (TPage, Clut); the rest are bytes.
++static void SwapFrameHdrs(sFrameHdr *Hdr,int Count)
++{
++	for (int i=0;i<Count;i++)
++		{
++		Hdr[i].TPage=wii_le16(Hdr[i].TPage);
++		Hdr[i].Clut=wii_le16(Hdr[i].Clut);
++		}
++}
++#endif
++
+@@ -206,0 +224,4 @@ sTPageInfo		*Cache;
++#ifdef _WII_PORT
++			wii_swap16_array(TPHdr,sizeof(sTPageHdr)/2);
++			SwapFrameHdrs((sFrameHdr*)MakePtr(TPHdr,sizeof(sTPageHdr)),TPHdr->NoOfFrames);
++#endif
+@@ -239,0 +261,2 @@ TPAGE_DESC TPLoadTexWithHeaders(FileEquate Filename, sFrameHdr **hdrs )
++#ifdef _WII_PORT
++#endif
+@@ -259,0 +283,3 @@ int			ReadLeft;
++#ifdef _WII_PORT
++		wii_swap16_array(&TPHdr,sizeof(sTPageHdr)/2);
++#endif
+@@ -264,0 +291,3 @@ int			ReadLeft;
++#ifdef _WII_PORT
++		SwapFrameHdrs(FramePtr,TPHdr.NoOfFrames);
++#endif
+@@ -273,0 +303,3 @@ int			ReadLeft;
++#ifdef _WII_PORT
++		wii_swap16_array(&TPHdr,sizeof(sTPageHdr)/2);
++#endif
+@@ -281,0 +314,3 @@ int			ReadLeft;
++#ifdef _WII_PORT
++		SwapFrameHdrs(FramePtr,TPHdr.NoOfFrames);
++#endif
+diff --git a/source/hazard/hrckshrd.cpp b/source/hazard/hrckshrd.cpp
+index 489b71e..0216b20 100644
+--- a/source/hazard/hrckshrd.cpp
++++ b/source/hazard/hrckshrd.cpp
+@@ -128 +128,4 @@ const CRECT *CNpcRockShardHazard::getThinkBBox()
+-	CRECT objThinkBox = getCollisionArea();
++	// Static: the caller reads the box after this function has returned, so a
++	// stack variable would dangle (GCC turns that into a null pointer).
++	static CRECT objThinkBox;
++	objThinkBox = getCollisionArea();
+diff --git a/source/level/layertile3d.h b/source/level/layertile3d.h
+index 5dd870b..3264bbe 100644
+--- a/source/level/layertile3d.h
++++ b/source/level/layertile3d.h
+@@ -8,0 +9,8 @@
++#ifdef _WII_PORT
++// Rotation matrix elements R11,R12 and R22,R23 from an array of four shorts.
++// Each pair is packed explicitly: on the PlayStation a 32-bit load of two
++// shorts puts the first one in the low half, which is not true on the
++// big-endian Wii.
++#define CMX_SetRotMatrixXY( r0 )	(PSYQ_GTE_CR(0) = psyq_pack_pair(((short *)(r0))[0], ((short *)(r0))[1]),	\
++									 PSYQ_GTE_CR(2) = psyq_pack_pair(((short *)(r0))[2], ((short *)(r0))[3]))
++#else
+@@ -16,0 +25 @@
++#endif /* _WII_PORT */
+diff --git a/source/level/level.cpp b/source/level/level.cpp
+index c2b88a3..529dd09 100644
+--- a/source/level/level.cpp
++++ b/source/level/level.cpp
+@@ -4,0 +5,3 @@
++#ifdef _WII_PORT
++#include "wii_pal/wii_level.h"
++#endif
+@@ -210,0 +214,3 @@ sLvlTab *lvlTab=&LvlTable[LevelNo];
++#ifdef _WII_PORT
++		wii_swap_level(LevelHdr,(unsigned int)CFileIO::getFileSize(lvlTab->LevelFilename));
++#endif
+diff --git a/source/locale/textdbase.cpp b/source/locale/textdbase.cpp
+index b45b4ef..18c6fac 100644
+--- a/source/locale/textdbase.cpp
++++ b/source/locale/textdbase.cpp
+@@ -20,0 +21,3 @@
++#ifdef _WII_PORT
++#include "wii_pal/wii_endian.h"
++#endif
+@@ -60,0 +64,6 @@ struct TransHeader
++#ifdef _WII_PORT
++		// Count and string offsets are stored little-endian.
++		m_numOfStrings=wii_le32(m_numOfStrings);
++		for (unsigned int f=0;f<m_numOfStrings;f++)
++			m_stringPtrs[f]=(char *)(wii_le32((u32)m_stringPtrs[f])+(u32)this);
++#else
+@@ -62,0 +72 @@ struct TransHeader
++#endif
+@@ -184,0 +195,55 @@ void TranslationDatabase::loadLanguage(unsigned int langType)
++#ifdef _WII_PORT
++// Wording for the Wii: SD card instead of memory card, and Wii Remote buttons.
++static const char *wiiString(unsigned int strNum)
++{
++	switch(strNum)
++	{
++		case STR__FRONTEND__VIBRATION:
++			return "RUMBLE";
++		case STR__PAUSE_MENU__VIBRATION:
++			return "RUMBLE:";
++		case STR__SAVE__DO_YOU_WANT_TO_SAVE:
++			return "Do you want to save?";
++		case STR__SAVE__UNFORMATTEDCARD:
++			return "The SD card is not ready.\nDo you want to set it up now?";
++		case STR__MEMCARD__CHECKING_MEM_CARD:
++			return "Checking...\n\nPlease do not remove the SD card";
++		case STR__MEMCARD__UNFORMATTEDCARD:
++			return "The SD card is not ready";
++		case STR__MEMCARD__NOFILESONCARD:
++			return "No SpongeBob game data on the SD card";
++		case STR__MEMCARD__NOCARDINSLOT:
++			return "There is no SD card in the Wii";
++		case STR__MEMCARD__LOADINGPLEASEWIAT:
++			return "Loading...\n\nDo not remove the SD card";
++		case STR__MEMCARD__LOADOK:
++			return "Load complete!\n\nPress the 2 button to continue";
++		case STR__MEMCARD__LOADERROR:
++			return "Load Error!\n\nPress the 2 button to continue";
++		case STR__MEMCARD__NOSPACEONCARD:
++			return "Not enough free space on the SD card";
++		case STR__MEMCARD__DUPLICATESAVENAME:
++			return "A save already exists on the SD card\nAre you sure you want to overwrite it?";
++		case STR__MEMCARD__DOYOUWANTTOFORMATCARD:
++			return "The SD card is not ready. Do you wish to set it up?";
++		case STR__MEMCARD__FORMATTINGPLEASEWIAT:
++			return "Setting up...\n\nDo not remove the SD card";
++		case STR__MEMCARD__FORMATTINGOK:
++			return "Setup complete!\n\nPress the 2 button to continue";
++		case STR__MEMCARD__FORMATTINGERROR:
++			return "Setup Error!\n\nPress the 2 button to continue";
++		case STR__MEMCARD__FORMATTINGINTERRUPTED:
++			return "Operation interrupted!\n\nPress the 2 button to continue";
++		case STR__MEMCARD__SAVINGPLEASEWAIT:
++			return "Saving...\n\nDo not remove the SD card";
++		case STR__MEMCARD__SAVEOK:
++			return "Save complete!\n\nPress the 2 button to continue";
++		case STR__MEMCARD__SAVEERROR:
++			return "Save error!\n\nPress the 2 button to continue";
++		case STR__FRONTEND__PRESS_START:
++			return "PRESS 2";
++	}
++	return 0;
++}
++#endif
++
+@@ -189,0 +255,4 @@ char const * TranslationDatabase::getString(unsigned int strNum)
++#ifdef _WII_PORT
++		const char *wiiText=wiiString(strNum);
++		if (wiiText) return wiiText;
++#endif
+diff --git a/source/pad/vibe.cpp b/source/pad/vibe.cpp
+index a984c0d..d75aaef 100644
+--- a/source/pad/vibe.cpp
++++ b/source/pad/vibe.cpp
+@@ -26,0 +27,4 @@
++#ifdef _WII_PORT
++extern "C" void wii_rumble_off(void);	// wii_input.cpp
++#endif
++
+@@ -190,0 +195,3 @@ void	CPadVibrationManager::stopAllVibration()
++#ifdef _WII_PORT
++	wii_rumble_off();	// A load may follow before the pads are read again
++#endif
+diff --git a/source/pickups/pickup.h b/source/pickups/pickup.h
+index 5560524..8aa17fd 100644
+--- a/source/pickups/pickup.h
++++ b/source/pickups/pickup.h
+@@ -81 +81 @@ public:
+-	void				setPos(const struct DVECTOR *_pos);
++	void				setPos(const DVECTOR *_pos);
+diff --git a/source/platform/pfishhk.cpp b/source/platform/pfishhk.cpp
+index 039c8dd..47bcb5c 100644
+--- a/source/platform/pfishhk.cpp
++++ b/source/platform/pfishhk.cpp
+@@ -173 +173,4 @@ const CRECT *CNpcFishHookPlatform::getThinkBBox()
+-	CRECT objThinkBox = getCollisionArea();
++	// Static: the caller reads the box after this function has returned, so a
++	// stack variable would dangle (GCC turns that into a null pointer).
++	static CRECT objThinkBox;
++	objThinkBox = getCollisionArea();
+diff --git a/source/platform/platform.cpp b/source/platform/platform.cpp
+index 944d798..bad4185 100644
+--- a/source/platform/platform.cpp
++++ b/source/platform/platform.cpp
+@@ -860 +860 @@ void CNpcPlatform::setCollisionAngle(int newAngle)
+-	if(player->isOnPlatform()==this)
++	if(player&&player->isOnPlatform()==this)
+diff --git a/source/player/player.cpp b/source/player/player.cpp
+index f4965d6..af231ba 100644
+--- a/source/player/player.cpp
++++ b/source/player/player.cpp
+@@ -1686 +1686 @@ int CPlayer::getHeightFromPlatformNoGround(int _x,int _y,int _maxHeight)
+-int CPlayer::getHeightFromGroundNoPlatform(int _x,int _y,int _maxHeight=32)
++int CPlayer::getHeightFromGroundNoPlatform(int _x,int _y,int _maxHeight)
+diff --git a/source/player/player.h b/source/player/player.h
+index 46599f4..b2fd2aa 100644
+--- a/source/player/player.h
++++ b/source/player/player.h
+@@ -266 +266 @@ public:
+-private:
++public:
+@@ -355 +355 @@ private:
+-		const struct AnimFrameSfx	*m_animFrameSfx;
++		const AnimFrameSfx			*m_animFrameSfx;
+diff --git a/source/script/script.cpp b/source/script/script.cpp
+index 324f57b..5c6ff84 100644
+--- a/source/script/script.cpp
++++ b/source/script/script.cpp
+@@ -19,0 +20,3 @@
++#ifdef _WII_PORT
++#include "wii_pal/wii_endian.h"
++#endif
+@@ -69,0 +73,6 @@ unsigned short	CScript::s_argBuffer[MAX_FUNCTION_ARGS];
++#ifdef _WII_PORT
++static unsigned short	*s_swapped[512];
++static int				s_numSwapped=0;
++#endif
++
++
+@@ -80,0 +90,24 @@ void CScript::initialise(FileEquate _fe)
++#ifdef _WII_PORT
++	// Script code is a stream of 16-bit words built for the little-endian PlayStation.
++	// A file that sits in a data bank can be handed out more than once, so remember
++	// which buffers have already been swapped.
++	{
++		int						done=0;
++		for(i=0;i<s_numSwapped;i++)
++		{
++			if(s_swapped[i]==m_code)
++			{
++				done=1;
++				break;
++			}
++		}
++		if(!done)
++		{
++			wii_swap16_array(m_code,CFileIO::getFileSize(_fe)/2);
++			if(s_numSwapped<512)
++			{
++				s_swapped[s_numSwapped++]=m_code;
++			}
++		}
++	}
++#endif
+@@ -97,0 +131,10 @@ void CScript::dump()
++#ifdef _WII_PORT
++	for(int j=0;j<s_numSwapped;j++)
++	{
++		if(s_swapped[j]==m_code)
++		{
++			s_swapped[j]=s_swapped[--s_numSwapped];
++			break;
++		}
++	}
++#endif
+diff --git a/source/sound/cdxa.cpp b/source/sound/cdxa.cpp
+index 059aa9b..995299b 100644
+--- a/source/sound/cdxa.cpp
++++ b/source/sound/cdxa.cpp
+@@ -14,0 +15,4 @@
++#ifdef _WII_PORT
++#include "wii_pal/wii_speech.h"
++#endif
++
+@@ -136,0 +141,4 @@ void 	CXAStream::Start(int Str,u32 Sector,u32 Channel,s32 LVol,s32 RVol)
++#ifdef _WII_PORT
++	(void)Str; (void)Sector; (void)Channel; (void)LVol; (void)RVol;
++	return;
++#endif
+@@ -156,0 +165,4 @@ void 	CXAStream::Stop()
++#ifdef _WII_PORT
++	wii_speech_stop();
++	return;
++#endif
+@@ -168,0 +181,7 @@ void 	CXAStream::PlayMusic(u32 TrackNo)
++#ifdef _WII_PORT
++int	CXAStream::IsPlaying()
++{
++	return wii_speech_playing();
++}
++#endif
++
+@@ -170,0 +190,5 @@ void 	CXAStream::PlaySpeech(SpeechEquate SpeechNo,int ForcePlay)
++#ifdef _WII_PORT
++	(void)ForcePlay;
++	wii_speech_play((unsigned int)SpeechNo);
++	return;
++#endif
+@@ -192,0 +217,4 @@ void	CXAStream::Pause()
++#ifdef _WII_PORT
++	wii_speech_pause(1);
++	return;
++#endif
+@@ -201,0 +230,4 @@ void	CXAStream::Resume()
++#ifdef _WII_PORT
++	wii_speech_pause(0);
++	return;
++#endif
+diff --git a/source/sound/cdxa.h b/source/sound/cdxa.h
+index 96d0b9b..649c877 100644
+--- a/source/sound/cdxa.h
++++ b/source/sound/cdxa.h
+@@ -37,0 +38,3 @@ public:
++	#ifdef _WII_PORT
++	static	int			IsPlaying();					// speech from SPEECH.BIN, see wii_pal/wii_speech.cpp
++#else
+@@ -38,0 +42 @@ public:
++#endif
+diff --git a/source/system/global.h b/source/system/global.h
+index 63c5bc0..29dc42d 100644
+--- a/source/system/global.h
++++ b/source/system/global.h
+@@ -24,0 +25,6 @@
++#ifdef _WII_PORT
++// The PlayStation maps 1 KB of fast RAM at 0x1f800000. The Wii has nothing
++// there, so the same 1 KB lives in an ordinary buffer (see wii_pal).
++extern "C" unsigned char g_scratchRam[];
++#define SCRATCH_RAM 		((unsigned long)g_scratchRam)
++#else
+@@ -25,0 +32 @@
++#endif
+diff --git a/source/system/gte.h b/source/system/gte.h
+index 5eca9cd..53ff957 100644
+--- a/source/system/gte.h
++++ b/source/system/gte.h
+@@ -3,0 +4,9 @@
++#ifdef _WII_PORT
++	/* Software GTE: read the register file in libgte.h (psyq_gte). */
++	#define gte_stsv_x( r0 )	(*(short *)(r0) = (short)PSYQ_GTE_DR(9))
++	#define gte_stsv_y( r0 )	(*(short *)(r0) = (short)PSYQ_GTE_DR(10))
++	#define gte_stsv_z( r0 )	(*(short *)(r0) = (short)PSYQ_GTE_DR(11))
++	#define gte_stlvl_x( r0 )	(*(int *)(r0) = PSYQ_GTE_DR(9))
++	#define gte_stlvl_y( r0 )	(*(int *)(r0) = PSYQ_GTE_DR(10))
++	#define gte_stlvl_z( r0 )	(*(int *)(r0) = PSYQ_GTE_DR(11))
++#else
+@@ -46,0 +56,2 @@
++	#endif /* _WII_PORT */
++
+diff --git a/source/system/main.cpp b/source/system/main.cpp
+index 4933413..48bc55a 100644
+--- a/source/system/main.cpp
++++ b/source/system/main.cpp
+@@ -96,0 +97,4 @@ CPaulScene s_paulScene;
++#ifdef _WII_PORT
++#include "wii_pal/wii_screens.h"
++#endif
++
+@@ -143,0 +148,3 @@ void	InitSystem()	// reordered to reduce black screen (hope all is well
++#ifdef _WII_PORT
++	wii_notice_screen();
++#endif
+diff --git a/source/system/vsprintf.cpp b/source/system/vsprintf.cpp
+index 660bf24..fe02b28 100644
+--- a/source/system/vsprintf.cpp
++++ b/source/system/vsprintf.cpp
+@@ -278 +278 @@ extern int __vsprintf(char *buf, const char *fmt, __va_list args)
+-				num = __va_arg(args, short);
++				num = (short)__va_arg(args, int);
+@@ -280 +280 @@ extern int __vsprintf(char *buf, const char *fmt, __va_list args)
+-				num = __va_arg(args, unsigned short);
++				num = (unsigned short)__va_arg(args, int);
+diff --git a/source/system/vsprintf.h b/source/system/vsprintf.h
+index 6077e23..f4f6917 100644
+--- a/source/system/vsprintf.h
++++ b/source/system/vsprintf.h
+@@ -4,0 +5,9 @@
++#ifdef _WII_PORT
++// The toolchain already declares __va_list (through <stdio.h>), so use the
++// standard macros on top of it.
++#include <stdio.h>
++#include <stdarg.h>
++#define __va_start(ap,v)  va_start(ap,v)
++#define __va_arg(ap,t)    va_arg(ap,t)
++#define __va_end(ap)      va_end(ap)
++#else
+@@ -10,0 +20 @@ typedef char *__va_list;
++#endif
+diff --git a/source/utils/cmxmacro.h b/source/utils/cmxmacro.h
+index 9b7d660..fd39240 100644
+--- a/source/utils/cmxmacro.h
++++ b/source/utils/cmxmacro.h
+@@ -8,0 +9,23 @@
++#ifdef _WII_PORT
++/*****************************************************************************/
++/* Software GTE versions of the hand-written MIPS macros below. */
++
++// Get the summed magnitude of the vector XYZ (after sqr)
++#define CMX_StVecXYZMag(r0)	(*(int *)(r0) = PSYQ_GTE_DR(25) + PSYQ_GTE_DR(26) + PSYQ_GTE_DR(27))
++
++// Get the summed magnitude of the vector XZ (after sqr)
++#define CMX_StVecXZMag(r0)	(*(int *)(r0) = PSYQ_GTE_DR(25) + PSYQ_GTE_DR(27))
++
++// Load IR1,IR2,IR3 with values (for SQR). The hardware clamps to 16 bits.
++#define CMX_ldXYZ(r0,r1,r2)	(PSYQ_GTE_DR(9)  = psyq_sat16(r0),	\
++							 PSYQ_GTE_DR(10) = psyq_sat16(r1),	\
++							 PSYQ_GTE_DR(11) = psyq_sat16(r2))
++
++#define CMX_ldXZ(r0,r1)		(PSYQ_GTE_DR(9)  = psyq_sat16(r0),	\
++							 PSYQ_GTE_DR(11) = psyq_sat16(r1))
++
++// Translation X and Y from a VECTOR-shaped pair of longs
++#define CMX_SetTransMtxXY(r0)	(PSYQ_GTE_CR(5) = ((int *)(r0))[0],	\
++								 PSYQ_GTE_CR(6) = ((int *)(r0))[1])
++
++#else
+@@ -60,0 +84,2 @@
++#endif /* _WII_PORT */
++
+diff --git a/source/utils/gtemisc.h b/source/utils/gtemisc.h
+index e7f9228..0b5789a 100644
+--- a/source/utils/gtemisc.h
++++ b/source/utils/gtemisc.h
+@@ -7,0 +8,7 @@
++#ifdef _WII_PORT
++/* Nothing in the game includes this file. The macros in it are MIPS assembly,
++   so on the Wii build it is left empty rather than ported. */
++#ifndef	__GTEMISC_H__
++#define	__GTEMISC_H__
++#endif
++#else
+@@ -739,0 +747 @@
++#endif /* _WII_PORT */
+diff --git a/source/utils/utils.h b/source/utils/utils.h
+index 12f725d..88761df 100644
+--- a/source/utils/utils.h
++++ b/source/utils/utils.h
+@@ -471 +471 @@ u32		Dt;
+-		return abs(Dt);
++		return abs((int)Dt);
