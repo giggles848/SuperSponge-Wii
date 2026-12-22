@@ -1,8 +1,7 @@
 # Credits
 
 *SpongeBob SquarePants: SuperSponge* was developed by Climax and published by
-THQ. SpongeBob SquarePants belongs to Nickelodeon. None of their material is
-included here.
+THQ. SpongeBob SquarePants belongs to Nickelodeon.
 
 ## Libraries and tools
 
