@@ -51,3 +51,7 @@ Saves go in `supersponge/saves/`.
 A Classic Controller also works.
 
 Credits: [CREDITS.md](CREDITS.md).
+
+## AI disclosure
+
+Most of the Wii port code was written with the help of Claude, an AI assistant. Some of the documentation and on-screen text was also drafted with AI help.
