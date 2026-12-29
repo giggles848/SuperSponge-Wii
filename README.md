@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" alt="SpongeBob SquarePants: SuperSponge" width="512"></p>
+
 # SuperSponge for Wii
 
 A native Wii port of *SpongeBob SquarePants: SuperSponge* (PlayStation, 2001). Unofficial fan project, still in beta.
