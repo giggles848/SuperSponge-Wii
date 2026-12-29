@@ -1,7 +1,5 @@
 <p align="center"><img src="logo.png" alt="SpongeBob SquarePants: SuperSponge" width="512"></p>
 
-# SuperSponge for Wii
-
 A native Wii port of *SpongeBob SquarePants: SuperSponge* (PlayStation, 2001). Unofficial fan project, still in beta.
 
 **No game files are included.** You need your own copy of the SBSPSS source tree with its data folders (commit 585d9af). Retail discs are not supported yet.
