@@ -354,7 +354,7 @@ CXXFLAGS += -Wno-sign-compare -Wno-unused -Wno-parentheses -Wno-reorder \
             -Wno-class-memaccess -Wno-misleading-indentation -Wno-strict-aliasing \
             -Wno-attributes -Wno-address -Wno-array-bounds -Wno-narrowing -Wno-missing-field-initializers
 
-LDFLAGS  := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map
+LDFLAGS  := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -Wl,--wrap=wiiuse_cleanup
 LIBDIRS  := -L$(LIBOGC)/lib/wii
 LIBS     := -lfat -lwiiuse -lbte -logc -lm
 
