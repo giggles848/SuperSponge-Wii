@@ -11,25 +11,19 @@
  *   byte 3  L2, R2, L1, R1, triangle, circle, cross, square (bit 0 .. 7)
  * A bit is 0 while its button is held.
  *
- * Port 0 is player one and takes input from the first Wii remote (held
- * sideways), a Classic Controller on that remote, or the first GameCube pad,
- * whichever is in use. Port 1 reports "not connected".
- *
- * Wii remote held sideways:
- *   direction pad  moves (rotated to match the grip)
- *   2 = cross   1 = square   B = circle   A = triangle
- *   + = start   - = select
+ * Port 0 is player one and takes input from any controller read by wii_pads.cpp.
+ * Port 1 reports "not connected".
  */
 
 #include <string.h>
 #include <gccore.h>
 #include <ogc/conf.h>
-#include <wiiuse/wpad.h>
 
 #include <libpad.h>
 
+#include "wii_pads.h"
+
 static unsigned char *s_buf[2];
-static bool           s_started;
 
 /* The game's two motor bytes: [1] is the large PlayStation motor's strength and
  * [0] switches the small one on. The Wii remote and the GameCube pad each have a
@@ -56,8 +50,7 @@ static void setRumble(bool on)
 {
     if (on == s_rumbling) return;
     s_rumbling = on;
-    WPAD_Rumble(WPAD_CHAN_0, on ? 1 : 0);
-    PAD_ControlMotor(PAD_CHAN0, on ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP);
+    wii_pads_motor(on);
 }
 
 extern "C" void wii_rumble_off(void)
@@ -85,94 +78,12 @@ extern "C" void wii_rumble_watchdog(void)
     s_phase = (s_phase + 1) % RUMBLE_PERIOD;
 }
 
-enum
-{
-    B2_SELECT = 1 << 0, B2_START = 1 << 3,
-    B2_UP = 1 << 4, B2_RIGHT = 1 << 5, B2_DOWN = 1 << 6, B2_LEFT = 1 << 7,
-    B3_L2 = 1 << 0, B3_R2 = 1 << 1, B3_L1 = 1 << 2, B3_R1 = 1 << 3,
-    B3_TRIANGLE = 1 << 4, B3_CIRCLE = 1 << 5, B3_CROSS = 1 << 6, B3_SQUARE = 1 << 7
-};
-
-static void startInput(void)
-{
-    if (s_started) return;
-    s_started = true;
-    PAD_Init();
-    WPAD_Init();
-    WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
-}
-
-/* Returns the held buttons already converted to the PlayStation layout:
- * low byte = byte 2 of the report, high byte = byte 3. 1 means held. */
-static unsigned int pollPlayerOne(void)
-{
-    unsigned int held2 = 0, held3 = 0;
-
-    WPAD_ScanPads();
-    PAD_ScanPads();
-
-    u32 wtype = 0;
-    if (WPAD_Probe(WPAD_CHAN_0, &wtype) == WPAD_ERR_NONE)
-    {
-        u32 b = WPAD_ButtonsHeld(WPAD_CHAN_0);
-
-        /* Sideways grip: the pad's Up arrow points left. */
-        if (b & WPAD_BUTTON_UP)    held2 |= B2_LEFT;
-        if (b & WPAD_BUTTON_DOWN)  held2 |= B2_RIGHT;
-        if (b & WPAD_BUTTON_LEFT)  held2 |= B2_DOWN;
-        if (b & WPAD_BUTTON_RIGHT) held2 |= B2_UP;
-        if (b & WPAD_BUTTON_2)     held3 |= B3_CROSS;
-        if (b & WPAD_BUTTON_1)     held3 |= B3_SQUARE;
-        if (b & WPAD_BUTTON_B)     held3 |= B3_CIRCLE;
-        if (b & WPAD_BUTTON_A)     held3 |= B3_TRIANGLE;
-        if (b & WPAD_BUTTON_PLUS)  held2 |= B2_START;
-        if (b & WPAD_BUTTON_MINUS) held2 |= B2_SELECT;
-
-        /* Classic Controller buttons share the same word. */
-        if (b & WPAD_CLASSIC_BUTTON_UP)      held2 |= B2_UP;
-        if (b & WPAD_CLASSIC_BUTTON_DOWN)    held2 |= B2_DOWN;
-        if (b & WPAD_CLASSIC_BUTTON_LEFT)    held2 |= B2_LEFT;
-        if (b & WPAD_CLASSIC_BUTTON_RIGHT)   held2 |= B2_RIGHT;
-        if (b & WPAD_CLASSIC_BUTTON_A)       held3 |= B3_CROSS;
-        if (b & WPAD_CLASSIC_BUTTON_B)       held3 |= B3_SQUARE;
-        if (b & WPAD_CLASSIC_BUTTON_X)       held3 |= B3_TRIANGLE;
-        if (b & WPAD_CLASSIC_BUTTON_Y)       held3 |= B3_CIRCLE;
-        if (b & WPAD_CLASSIC_BUTTON_FULL_L)  held3 |= B3_L1;
-        if (b & WPAD_CLASSIC_BUTTON_FULL_R)  held3 |= B3_R1;
-        if (b & WPAD_CLASSIC_BUTTON_ZL)      held3 |= B3_L2;
-        if (b & WPAD_CLASSIC_BUTTON_ZR)      held3 |= B3_R2;
-        if (b & WPAD_CLASSIC_BUTTON_PLUS)    held2 |= B2_START;
-        if (b & WPAD_CLASSIC_BUTTON_MINUS)   held2 |= B2_SELECT;
-    }
-
-    u16 g = PAD_ButtonsHeld(0);
-    if (g & PAD_BUTTON_UP)      held2 |= B2_UP;
-    if (g & PAD_BUTTON_DOWN)    held2 |= B2_DOWN;
-    if (g & PAD_BUTTON_LEFT)    held2 |= B2_LEFT;
-    if (g & PAD_BUTTON_RIGHT)   held2 |= B2_RIGHT;
-    if (g & PAD_BUTTON_A)       held3 |= B3_CROSS;
-    if (g & PAD_BUTTON_B)       held3 |= B3_SQUARE;
-    if (g & PAD_BUTTON_X)       held3 |= B3_TRIANGLE;
-    if (g & PAD_BUTTON_Y)       held3 |= B3_CIRCLE;
-    if (g & PAD_TRIGGER_L)      held3 |= B3_L1;
-    if (g & PAD_TRIGGER_R)      held3 |= B3_R1;
-    if (g & PAD_TRIGGER_Z)      held3 |= B3_R2;
-    if (g & PAD_BUTTON_START)   held2 |= B2_START;
-
-    s8 sx = PAD_StickX(0), sy = PAD_StickY(0);
-    if (sx < -40) held2 |= B2_LEFT;
-    if (sx >  40) held2 |= B2_RIGHT;
-    if (sy < -40) held2 |= B2_DOWN;
-    if (sy >  40) held2 |= B2_UP;
-
-    return held2 | (held3 << 8);
-}
-
 extern "C" void wii_pad_poll(void)
 {
     if (!s_buf[0]) return;
 
-    unsigned int held = pollPlayerOne();
+    /* Bits 0-7 are byte 2 of the report and bits 8-15 are byte 3. */
+    const unsigned int held = wii_pads_read();
 
     s_buf[0][0] = 0;
     s_buf[0][1] = 0x41;
@@ -192,7 +103,7 @@ void PadInitDirect(unsigned char *bufA, unsigned char *bufB)
     bufA[0] = 0;
     bufA[1] = 0x41;
     bufB[0] = 0xff;              /* no controller */
-    startInput();
+    wii_pads_init();
 }
 
 /* Like the PlayStation library, keep the pointer and read it as it changes. */

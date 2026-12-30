@@ -37,17 +37,19 @@ Saves go in `supersponge/saves/`.
 
 ## Controls
 
-| Action | Wii Remote (sideways) | GameCube pad |
-| --- | --- | --- |
-| Move | D-pad | Stick or D-pad |
-| Confirm, jump | 2 | A |
-| Square | 1 | B |
-| Circle | B | Y |
-| Triangle | A | X |
-| Start | + | Start |
-| Quit | HOME or RESET | RESET |
+| Action | Wii Remote (sideways) | Classic or Wii U Pro Controller | GameCube controller |
+| --- | --- | --- | --- |
+| Move | D-pad | D-pad or left stick | D-pad or stick |
+| Look up and down | D-pad | Right stick | C-stick |
+| Confirm, jump | 2 | a | A |
+| Square | 1 | b | B |
+| Circle | B | y | Y |
+| Triangle | A | x | X |
+| Start | + | + | Start |
+| Quit | HOME or RESET | HOME or RESET | RESET |
 
-A Classic Controller also works.
+The Classic Controller Pro works the same as the Classic Controller. All four
+Wii Remote slots and all four GameCube ports control the same player.
 
 Credits: [CREDITS.md](CREDITS.md).
 

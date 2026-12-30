@@ -11,9 +11,9 @@
 #include <malloc.h>
 #include <gccore.h>
 #include <ogc/lwp_watchdog.h>
-#include <wiiuse/wpad.h>
 
 #include "gpu_gx.h"
+#include "wii_pads.h"
 #include "wii_screens.h"
 
 extern "C" int wii_gpu_ready(void);     /* gpu_soft.cpp */
@@ -26,22 +26,18 @@ static unsigned long long s_promptUs;
 
 enum { IN_CONFIRM = 1, IN_BACK = 2, IN_LEFT = 4, IN_RIGHT = 8, IN_HOME = 16 };
 
-/* Buttons currently held, with the Wii remote held sideways. */
+/* What is held right now on any controller. Confirm and back are the same
+ * buttons the game uses for cross and square. */
 static unsigned int readInput(void)
 {
     unsigned int in = 0;
+    const unsigned int b = wii_pads_read();
 
-    WPAD_ScanPads();
-    PAD_ScanPads();
-    const u32 b = WPAD_ButtonsHeld(WPAD_CHAN_0);
-    const u16 g = PAD_ButtonsHeld(0);
-
-    if ((b & (WPAD_BUTTON_2 | WPAD_CLASSIC_BUTTON_A)) || (g & PAD_BUTTON_A))  in |= IN_CONFIRM;
-    if ((b & (WPAD_BUTTON_1 | WPAD_CLASSIC_BUTTON_B)) || (g & PAD_BUTTON_B))  in |= IN_BACK;
-    /* Sideways grip: the pad's Up arrow points left, Down points right. */
-    if ((b & (WPAD_BUTTON_UP | WPAD_CLASSIC_BUTTON_LEFT)) || (g & PAD_BUTTON_LEFT))    in |= IN_LEFT;
-    if ((b & (WPAD_BUTTON_DOWN | WPAD_CLASSIC_BUTTON_RIGHT)) || (g & PAD_BUTTON_RIGHT)) in |= IN_RIGHT;
-    if (b & (WPAD_BUTTON_HOME | WPAD_CLASSIC_BUTTON_HOME)) in |= IN_HOME;
+    if (b & WII_PADS_CROSS)  in |= IN_CONFIRM;
+    if (b & WII_PADS_SQUARE) in |= IN_BACK;
+    if (b & WII_PADS_LEFT)   in |= IN_LEFT;
+    if (b & WII_PADS_RIGHT)  in |= IN_RIGHT;
+    if (b & WII_PADS_HOME)   in |= IN_HOME;
     return in;
 }
 
@@ -93,8 +89,7 @@ void wii_notice_screen(void)
     void *img = loadImage("sd:/supersponge/notice.img");
     if (!img) return;
 
-    PAD_Init();
-    WPAD_Init();
+    wii_pads_init();
     wii_take_reset();
 
     int quit = 0;

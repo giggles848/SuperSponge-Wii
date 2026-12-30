@@ -5,18 +5,20 @@
  * controllers uninitialized, and the game's main() expects the PlayStation BIOS
  * to have done the equivalent already. This file runs before main() through a
  * constructor and sets up a text console on the framebuffer so printf() output is
- * visible, mounts the SD card and starts the Wii remotes.
+ * visible and mounts the SD card. The controllers are started later, by
+ * wii_pads_init().
  *
- * HOME on a Wii remote or Classic Controller, or the console's RESET button,
- * asks for confirmation and then returns to the Wii Menu.
+ * HOME on a Wii remote, Classic Controller or Wii U Pro Controller, or the
+ * console's RESET button, asks for confirmation and then returns to the Wii
+ * Menu.
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <gccore.h>
 #include <fat.h>
-#include <wiiuse/wpad.h>
 
+#include "wii_pads.h"
 #include "wii_screens.h"
 
 extern "C" void wii_rumble_off(void);       /* wii_input.cpp */
@@ -57,10 +59,9 @@ int wii_take_reset(void)
 
 static void checkExitButtons(void)
 {
-    WPAD_ScanPads();
-    const u32 held = WPAD_ButtonsHeld(WPAD_CHAN_0);
+    const unsigned int held = wii_pads_read();
     const int reset = wii_take_reset();
-    if (reset || (held & (WPAD_BUTTON_HOME | WPAD_CLASSIC_BUTTON_HOME)))
+    if (reset || (held & WII_PADS_HOME))
     {
         if (wii_quit_prompt())
             returnToWiiMenu();
@@ -100,7 +101,7 @@ static void wii_boot(void) __attribute__((constructor(101)));
 static void wii_boot(void)
 {
     VIDEO_Init();
-    // WPAD_Init is deferred to the input layer.
+    // Controllers are started later by wii_pads_init().
     SYS_SetResetCallback(onReset);
 
     s_rmode = VIDEO_GetPreferredMode(NULL);
