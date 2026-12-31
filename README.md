@@ -24,6 +24,7 @@ When it finishes, copy what is inside the `sd` folder of your source tree to the
 
     apps/supersponge/boot.dol        (supersponge.dol, renamed)
     apps/supersponge/meta.xml
+    apps/supersponge/icon.png
     supersponge/BIGLUMP.BIN
     supersponge/SPEECH.BIN
     supersponge/thq.str
