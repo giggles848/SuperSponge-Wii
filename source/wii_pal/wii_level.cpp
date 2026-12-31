@@ -6,7 +6,7 @@
  * the tables as plain structures.
  *
  * Fields that the game copies straight into GPU packets as raw bytes (the
- * UV pairs and the colour tables) stay as they are. The CLUT and texture
+ * UV pairs and the color tables) stay as they are. The CLUT and texture
  * page words are swapped, because the renderer reads those as 16-bit
  * values.
  */

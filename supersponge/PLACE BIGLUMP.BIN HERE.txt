@@ -1,1 +1,0 @@
-Put BIGLUMP.BIN in this folder. Made by build_data_wii.bat.
