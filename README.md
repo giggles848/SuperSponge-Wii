@@ -6,20 +6,19 @@ A native Wii port of *SpongeBob SquarePants: SuperSponge* (PlayStation, 2001). U
 
 ## You need
 
-- Windows, for the data tools.
+- Windows.
 - devkitPro with the `wii-dev` group.
-- Python 3 with Pillow and NumPy.
+- MSYS2 with the MinGW-w64 compiler.
+- Git, and Python 3 with Pillow and NumPy.
 - A Wii with the Homebrew Channel and an SD card.
 
 ## Building
 
-1. Copy `source`, `include`, `Utils`, `tools`, `Makefile.wii` and the two `.bat` files into your source tree.
-2. In the source tree, run `git apply --unidiff-zero --ignore-whitespace <path to>/wii-port.patch`
-3. Run `Utils/lznp/build_lznp.bat` (needs MinGW-w64 g++).
-4. Run `build_data_wii.bat`.
-5. Run `build_wii.bat`, or `make -f Makefile.wii` in the devkitPro shell.
-6. Pack the speech clips with `Utils/wii_speech/pack_speech.cpp` (usage is at the top of the file).
-7. Run `python3 tools/make_screens.py out/USA sd/supersponge`
+From this repository's folder:
+
+    python build_all.py <your source tree>
+
+When it finishes, copy what is inside the `sd` folder of your source tree to the root of your SD card. If it says a movie file is missing, add it from your own copy of the game.
 
 ## SD card
 
