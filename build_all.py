@@ -116,6 +116,7 @@ def main():
     step('Filling the SD folder')
     shutil.copy2(tree / 'supersponge.dol', app / 'boot.dol')
     shutil.copy2(HERE / 'apps' / 'supersponge' / 'meta.xml', app / 'meta.xml')
+    shutil.copy2(HERE / 'apps' / 'supersponge' / 'icon.png', app / 'icon.png')
     shutil.copy2(biglump, data / 'BIGLUMP.BIN')
     not_found = []
     for name in MOVIES:
